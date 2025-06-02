@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: #10B981;
+  --secondary: #3B82F6;
+  --accent: #F97316;
+  --success: #22C55E;
+  --warning: #FBBF24;
+  --error: #EF4444;
+  --background: #F8FAFC;
+  --card: #FFFFFF;
+  --text-primary: #1E293B;
+  --text-secondary: #64748B;
+}
+
+body {
+  font-family: 'Tajawal', sans-serif;
+  direction: rtl;
+  background-color: var(--background);
+  color: var(--text-primary);
+}
+
+.card {
+  @apply bg-white rounded-lg shadow-md p-4 transition-all duration-300 hover:shadow-lg;
+}
+
+.btn {
+  @apply px-4 py-2 rounded-md transition-all duration-300 font-medium text-white;
+}
+
+.btn-primary {
+  @apply bg-primary hover:bg-primary/90;
+}
+
+.btn-secondary {
+  @apply bg-secondary hover:bg-secondary/90;
+}
+
+.btn-accent {
+  @apply bg-accent hover:bg-accent/90;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-slide-up {
+  animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
