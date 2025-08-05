@@ -30,27 +30,7 @@ import BookingDetailPage from './pages/provider/BookingDetailPage';
 import ProviderProfilePage from './pages/provider/ProfilePage';
 import RegisterPage from './pages/provider/RegisterPage';
 
-function App() {
-  return (
-    <AuthProvider>
-      <Routes>
-        {/* Public Routes */}
-        <Route path="/" element={<Layout />}>
-          <Route index element={<HomePage />} />
-          <Route path="services" element={<ServicesPage />} />
-          <Route path="services/:id" element={<ServiceDetailPage />} />
-          <Route path="bookings" element={<BookingsPage />} />
-          <Route path="profile" element={<ProfilePage />} />
-          <Route path="contact" element={<ContactPage />} />
-          <Route path="about" element={<AboutPage />} />
-          <Route path="nearby-providers" element={<NearbyProvidersPage />} />
-          <Route path="image-analysis" element={<ImageAnalysisPage />} />
-          <Route path="recommendations" element={<RecommendationsPage />} />
-          <Route path="chat" element={<ChatPage />} />
-          <Route path="checkout" element={<CheckoutPage />} />
-          <Route path="salon-decoration" element={<SalonDecorationPage />} />
-        </Route>
-
+f
         {/* Protected Provider Routes */}
         <Route path="/provider" element={<DashboardLayout />}>
           <Route index element={<Navigate to="/provider/dashboard" replace />} />
