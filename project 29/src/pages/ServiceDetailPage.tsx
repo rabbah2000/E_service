@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowRight, Clock, Calendar, Check, AlertCircle, User, Star, MapPin } from 'lucide-react';
+import { ArrowRight, Clock, Calendar, Check, AlertCircle } from 'lucide-react';
 import { services } from '../data/services';
 import { useAuth } from '../contexts/AuthContext';
 import { createBooking } from '../lib/supabase';

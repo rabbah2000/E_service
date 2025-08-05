@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, User, Phone, MapPin, Wrench } from 'lucide-react';
+import { Mail, Lock, User, Phone, MapPin, Briefcase } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 const RegisterPage = () => {
@@ -13,6 +13,7 @@ const RegisterPage = () => {
     full_name: '',
     phone: '',
     address: '',
+    user_type: 'provider', // Changed default to provider since this is the provider registration page
   });
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -23,6 +24,7 @@ const RegisterPage = () => {
     full_name?: string;
     phone?: string;
     address?: string;
+    user_type?: string;
   }>({});
 
   const validateForm = () => {
@@ -39,74 +41,41 @@ const RegisterPage = () => {
     } else if (formData.password.length < 6) {
       errors.password = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
     }
-
-    if (!formData.confirmPassword) {
-      errors.confirmPassword = 'تأكيد كلمة المرور مطلوب';
-    } else if (formData.password !== formData.confirmPassword) {
+    
+    if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = 'كلمات المرور غير متطابقة';
     }
-
+    
     if (!formData.full_name) {
       errors.full_name = 'الاسم الكامل مطلوب';
     }
-
+    
     if (!formData.phone) {
       errors.phone = 'رقم الهاتف مطلوب';
     } else if (!/^[0-9]{10}$/.test(formData.phone)) {
       errors.phone = 'رقم الهاتف غير صالح';
     }
-
+    
     if (!formData.address) {
       errors.address = 'العنوان مطلوب';
     }
 
+    if (!formData.user_type) {
+      errors.user_type = 'نوع المستخدم مطلوب';
+    }
+    
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setValidationErrors({});
-
-    if (!validateForm()) {
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      await signUp(formData.email, formData.password, {
-        full_name: formData.full_name,
-        phone: formData.phone,
-        address: formData.address,
-        user_type: 'provider'
-      });
-      
-      // Rediriger vers la page de connexion après l'inscription réussie
-      navigate('/provider/login', { 
-        state: { message: 'تم إنشاء الحساب بنجاح. يرجى تسجيل الدخول.' }
-      });
-    } catch (err: any) {
-      console.error('Registration error:', err);
-      
-      if (err.message?.includes('already registered')) {
-        setError('هذا البريد الإلكتروني مسجل بالفعل');
-      } else {
-        setError('حدث خطأ أثناء إنشاء الحساب. يرجى المحاولة مرة أخرى');
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    console.log('Form field changed:', { name, value }); // Add logging
     setFormData(prev => ({
       ...prev,
       [name]: value
     }));
-    // Effacer l'erreur de validation quand l'utilisateur commence à taper
+    // Clear validation error when user starts typing
     if (validationErrors[name as keyof typeof validationErrors]) {
       setValidationErrors(prev => ({
         ...prev,
@@ -115,26 +84,58 @@ const RegisterPage = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="bg-white rounded-lg shadow-md p-8">
-          {/* Logo */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center">
-              <Wrench className="text-primary h-10 w-10" />
-              <span className="font-bold text-2xl text-primary mr-2">منصة الخدمات</span>
-            </div>
-            <h2 className="text-xl font-bold mt-4">إنشاء حساب مزود خدمة</h2>
-          </div>
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
+      return;
+    }
+    
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      console.log('Submitting form with data:', formData); // Add logging
+      await signUp(formData.email, formData.password, {
+        full_name: formData.full_name,
+        phone: formData.phone,
+        address: formData.address,
+        user_type: 'provider' // Force provider role for this page
+      });
+      
+      navigate('/provider/login', { 
+        state: { message: 'تم إنشاء الحساب بنجاح! يمكنك الآن تسجيل الدخول.' }
+      });
+    } catch (error) {
+      console.error('Registration error:', error); // Add error logging
+      setError('حدث خطأ أثناء إنشاء الحساب. يرجى المحاولة مرة أخرى.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+          إنشاء حساب جديد
+        </h2>
+        <p className="mt-2 text-center text-sm text-gray-600">
+          أو{' '}
+          <Link to="/provider/login" className="font-medium text-primary hover:text-primary/80">
+            تسجيل الدخول إلى حسابك الحالي
+          </Link>
+        </p>
+      </div>
+
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
           {error && (
-            <div className="mb-4 p-3 bg-error/10 text-error rounded-md text-sm">
+            <div className="mb-4 p-4 text-sm text-red-700 bg-red-100 rounded-lg">
               {error}
             </div>
           )}
 
-          {/* Registration Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-text-secondary mb-2">
@@ -230,6 +231,31 @@ const RegisterPage = () => {
 
             <div>
               <label className="block text-sm font-medium text-text-secondary mb-2">
+                نوع المستخدم
+              </label>
+              <div className="relative">
+                <select
+                  name="user_type"
+                  value={formData.user_type}
+                  onChange={handleChange}
+                  className={`w-full px-4 py-2 pr-10 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 ${
+                    validationErrors.user_type ? 'border-error' : 'border-gray-300'
+                  }`}
+                  required
+                  disabled={isLoading}
+                >
+                  <option value="client">عميل</option>
+                  <option value="provider">مقدم خدمة</option>
+                </select>
+                <Briefcase className="absolute top-1/2 right-3 -translate-y-1/2 text-text-secondary" size={18} />
+              </div>
+              {validationErrors.user_type && (
+                <p className="mt-1 text-sm text-error">{validationErrors.user_type}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-text-secondary mb-2">
                 كلمة المرور
               </label>
               <div className="relative">
@@ -274,27 +300,15 @@ const RegisterPage = () => {
               )}
             </div>
 
-            <button
-              type="submit"
-              className="w-full btn btn-primary mt-6"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                  <span className="mr-2">جاري إنشاء الحساب...</span>
-                </div>
-              ) : (
-                'إنشاء حساب'
-              )}
-            </button>
-
-            <p className="text-center text-sm text-text-secondary mt-4">
-              لديك حساب بالفعل؟{' '}
-              <Link to="/provider/login" className="text-primary hover:underline">
-                تسجيل الدخول
-              </Link>
-            </p>
+            <div>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? 'جاري التسجيل...' : 'تسجيل'}
+              </button>
+            </div>
           </form>
         </div>
       </div>
@@ -302,4 +316,4 @@ const RegisterPage = () => {
   );
 };
 
-export default RegisterPage; 
+export default RegisterPage;

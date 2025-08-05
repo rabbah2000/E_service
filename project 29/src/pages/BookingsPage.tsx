@@ -1,59 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, CheckCircle, AlertCircle, XCircle, Info, X } from 'lucide-react';
-import { getBookings, updateBookingDate, updateBookingStatus, Booking } from '../lib/supabase';
+import { Calendar, Clock, CheckCircle, AlertCircle, XCircle, Info } from 'lucide-react';
+import { getBookings, Booking } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { useLocation } from 'react-router-dom';
 
 const BookingsPage = () => {
   const [activeTab, setActiveTab] = useState('all');
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-  const [newDate, setNewDate] = useState('');
-  const [newTime, setNewTime] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [filteredBookings, setFilteredBookings] = useState<Booking[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const { user } = useAuth();
-  const location = useLocation();
-  
-  // Load bookings
-  useEffect(() => {
-    const loadBookings = async () => {
-      try {
-        setIsLoading(true);
-        const data = await getBookings(user?.id || '', 'client');
-        setBookings(data);
-      } catch (err) {
-        setError('حدث خطأ أثناء تحميل الحجوزات');
-        console.error(err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
 
-    if (user?.id) {
-      loadBookings();
-    }
-  }, [user?.id]);
-  
-  // Show success message after booking creation
-  useEffect(() => {
-    if (location.state?.message) {
-      setSuccessMessage(location.state.message);
-      // Clear message after 5 seconds
-      const timer = setTimeout(() => {
-        setSuccessMessage(null);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [location.state]);
-  
   // Filter bookings based on active tab
-  const filteredBookings = activeTab === 'all' 
-    ? bookings 
-    : bookings.filter(booking => booking.status === activeTab);
-  
+  const handleFilter = (status: string) => {
+    setActiveTab(status);
+    if (status === 'all') {
+      setFilteredBookings(bookings);
+    } else {
+      setFilteredBookings(bookings.filter(booking => booking.status === status));
+    }
+  };
+
   // Get status details
   const getStatusDetails = (status: string) => {
     switch(status) {
@@ -102,93 +69,48 @@ const BookingsPage = () => {
     }
   };
   
-  // Format date
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('ar-MA', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(date);
+  // Format date and time
+  const formatDateTime = (dateString: string) => {
+    const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+    return new Date(dateString).toLocaleDateString(undefined, options);
   };
 
-  // Handle edit appointment
-  const handleEditAppointment = (booking: Booking) => {
-    setSelectedBooking(booking);
-    const date = new Date(booking.booking_date);
-    setNewDate(date.toISOString().split('T')[0]);
-    setNewTime(date.toTimeString().slice(0, 5));
-    setIsEditModalOpen(true);
-  };
-
-  // Handle save appointment changes
-  const handleSaveAppointment = async () => {
-    if (selectedBooking && newDate && newTime) {
+  useEffect(() => {
+    const fetchBookings = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
-        const newDateTime = new Date(`${newDate}T${newTime}`);
-        await updateBookingDate(selectedBooking.id, newDateTime.toISOString());
-        
-        // Update local state
-        setBookings(bookings.map(booking => 
-          booking.id === selectedBooking.id 
-            ? { ...booking, booking_date: newDateTime.toISOString() }
-            : booking
-        ));
-        
-        setIsEditModalOpen(false);
+        console.log('Attempting to fetch bookings...');
+        console.log('Current user for fetching bookings:', user);
+
+        if (!user) {
+          console.log('No user logged in, cannot fetch bookings.');
+          setIsLoading(false);
+          return;
+        }
+
+        // Determine role - assuming provider for now based on context, adjust if needed
+        const userRole = user.profile?.user_type || 'client';
+        console.log('Fetching bookings for user ID:', user.id, 'with role:', userRole);
+
+        const bookingsData = await getBookings(user.id, userRole);
+        console.log('Bookings data fetched:', bookingsData);
+        setBookings(bookingsData);
+        setFilteredBookings(bookingsData);
       } catch (err) {
-        setError('حدث خطأ أثناء تحديث موعد الحجز');
-        console.error(err);
+        console.error('Error fetching bookings:', err);
+        setError('حدث خطأ أثناء تحميل الحجوزات');
+      } finally {
+        setIsLoading(false);
       }
-    }
-  };
+    };
 
-  // Handle cancel booking
-  const handleCancelBooking = async (bookingId: number) => {
-    try {
-      await updateBookingStatus(bookingId, 'cancelled');
-      
-      // Update local state
-      setBookings(bookings.map(booking => 
-        booking.id === bookingId 
-          ? { ...booking, status: 'cancelled' }
-          : booking
-      ));
-    } catch (err) {
-      setError('حدث خطأ أثناء إلغاء الحجز');
-      console.error(err);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="container mx-auto px-4 py-8 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-error/10 text-error p-4 rounded-lg">
-          {error}
-        </div>
-      </div>
-    );
-  }
+    fetchBookings();
+  }, [user]); // Rerun when user changes
 
   return (
     <div className="container mx-auto px-4 py-8 animate-fade-in">
       <h1 className="text-3xl font-bold mb-6">حجوزاتي</h1>
-      
-      {successMessage && (
-        <div className="mb-4 p-3 bg-success/10 text-success rounded-md text-sm">
-          {successMessage}
-        </div>
-      )}
       
       {/* Tabs */}
       <div className="flex overflow-x-auto mb-6 border-b border-gray-200">
@@ -198,7 +120,7 @@ const BookingsPage = () => {
               ? 'border-primary text-primary' 
               : 'border-transparent text-text-secondary hover:text-primary'
           }`}
-          onClick={() => setActiveTab('all')}
+          onClick={() => handleFilter('all')}
         >
           جميع الحجوزات
         </button>
@@ -208,7 +130,7 @@ const BookingsPage = () => {
               ? 'border-primary text-primary' 
               : 'border-transparent text-text-secondary hover:text-primary'
           }`}
-          onClick={() => setActiveTab('pending')}
+          onClick={() => handleFilter('pending')}
         >
           بانتظار التأكيد
         </button>
@@ -218,7 +140,7 @@ const BookingsPage = () => {
               ? 'border-primary text-primary' 
               : 'border-transparent text-text-secondary hover:text-primary'
           }`}
-          onClick={() => setActiveTab('confirmed')}
+          onClick={() => handleFilter('confirmed')}
         >
           مؤكد
         </button>
@@ -228,7 +150,7 @@ const BookingsPage = () => {
               ? 'border-primary text-primary' 
               : 'border-transparent text-text-secondary hover:text-primary'
           }`}
-          onClick={() => setActiveTab('in-progress')}
+          onClick={() => handleFilter('in-progress')}
         >
           قيد التنفيذ
         </button>
@@ -238,7 +160,7 @@ const BookingsPage = () => {
               ? 'border-primary text-primary' 
               : 'border-transparent text-text-secondary hover:text-primary'
           }`}
-          onClick={() => setActiveTab('completed')}
+          onClick={() => handleFilter('completed')}
         >
           مكتمل
         </button>
@@ -265,28 +187,17 @@ const BookingsPage = () => {
                     <span className="font-medium ml-2">مزود الخدمة:</span>
                     {booking.services?.provider?.full_name}
                   </div>
-                  
-                  <div className="flex items-center text-text-secondary">
-                    <Calendar size={18} className="ml-2" />
-                    <span>{formatDate(booking.booking_date)}</span>
-                  </div>
                 </div>
                 
                 <div className="flex justify-between">
                   {booking.status === 'pending' && (
-                    <button 
-                      className="btn bg-error hover:bg-error/90 text-sm"
-                      onClick={() => handleCancelBooking(booking.id)}
-                    >
+                    <button className="btn bg-error hover:bg-error/90 text-sm">
                       إلغاء الحجز
                     </button>
                   )}
                   
                   {booking.status === 'confirmed' && (
-                    <button 
-                      className="btn bg-secondary hover:bg-secondary/90 text-sm"
-                      onClick={() => handleEditAppointment(booking)}
-                    >
+                    <button className="btn bg-secondary hover:bg-secondary/90 text-sm">
                       تعديل الموعد
                     </button>
                   )}
@@ -328,65 +239,6 @@ const BookingsPage = () => {
           >
             استكشف الخدمات
           </button>
-        </div>
-      )}
-
-      {/* Edit Appointment Modal */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">تعديل موعد الحجز</h2>
-              <button 
-                onClick={() => setIsEditModalOpen(false)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                <X size={24} />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  التاريخ
-                </label>
-                <input
-                  type="date"
-                  value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  min={new Date().toISOString().split('T')[0]}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  الوقت
-                </label>
-                <input
-                  type="time"
-                  value={newTime}
-                  onChange={(e) => setNewTime(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-3 mt-6">
-                <button
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="btn bg-gray-500 hover:bg-gray-600 text-sm"
-                >
-                  إلغاء
-                </button>
-                <button
-                  onClick={handleSaveAppointment}
-                  className="btn bg-primary hover:bg-primary/90 text-sm"
-                >
-                  حفظ التغييرات
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       )}
     </div>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -40,7 +39,6 @@ function App() {
           <Route index element={<HomePage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="services/:id" element={<ServiceDetailPage />} />
-          <Route path="checkout/:serviceId" element={<CheckoutPage />} />
           <Route path="bookings" element={<BookingsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="contact" element={<ContactPage />} />
@@ -48,7 +46,8 @@ function App() {
           <Route path="nearby-providers" element={<NearbyProvidersPage />} />
           <Route path="image-analysis" element={<ImageAnalysisPage />} />
           <Route path="recommendations" element={<RecommendationsPage />} />
-          <Route path="chat/:id" element={<ChatPage />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
           <Route path="salon-decoration" element={<SalonDecorationPage />} />
         </Route>
 
